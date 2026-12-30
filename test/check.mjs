@@ -1,0 +1,12 @@
+// librosa との照合。 check.mjs 正解の置き場
+import fs from 'node:fs';import {load} from '../dist/index.js';const O=process.argv[2],A=await load(),B={};let n=0,near=0,short=0;
+const rd=(p,C)=>{const b=fs.readFileSync(p);return new C(new Uint8Array(b).buffer)};const bad=(k,c,m)=>{(B[k]??=[]).push(`#${c.i} ${c.file} ${JSON.stringify(c)} ${m}`)};
+const part=(a,b,t)=>{if(a.length!==b.length)return[1,`長さ ${a.length}/${b.length}`];let q=0,m=0;for(let i=0;i<b.length;i++){const d=Math.abs(a[i]-b[i]);if(!(d<=t))q++;if(!(d<=m))m=d}return[q/b.length,`ずれ ${(100*q/b.length).toFixed(3)}% 最大${m}`]};
+const db=x=>{let m=1e-10;for(const v of x)m=Math.max(m,v);return Float64Array.from(x,v=>Math.max(-80,10*Math.log10(Math.max(1e-10,v)/m)))};let fr=0,frok=0;
+for(const c of JSON.parse(fs.readFileSync(O+'/cases.json'))){const y=rd(`${O}/${c.i}.y.f32`,Float32Array),T=k=>rd(`${O}/${c.i}.${k}.f64`,Float64Array),o={sampleRate:c.sr,frameLength:c.N,hopLength:c.h},m={...o,bands:c.nb,minFrequency:c.lo,maxFrequency:c.hi},before=y.slice();
+ let r=part(db(A.melSpectrogram(y,m).data),db(T('mel')),.01);n++;if(r[0]>.001)bad('mel',c,r[1]);r=part(A.mfcc(y,{...m,coefficients:c.nm}).data,T('mfcc'),.01);n++;if(r[0]>.001)bad('mfcc',c,r[1]);let ch=A.chroma(y,o);if(Math.abs(ch.tuning-c.tuning)>.005){near++;ch=A.chroma(y,{...o,tuning:c.tuning})}r=part(ch.data,T('chroma'),.001);n++;if(r[0]>.001)bad('chroma',c,r[1]+` 音程 ${ch.tuning} / ${c.tuning}`);
+ const s=A.findSounds(y,{...o,silenceBelow:c.db}).flatMap(q=>[Math.round(q.start*c.sr),Math.round(q.end*c.sr)]);n++;if(s.join()!==[...T('split')].join())bad('split',c,s+' | '+[...T('split')]);
+ const b=A.detectBeats(y,{sampleRate:c.sr,method:'librosa'}),tb=T('beat');if(y.length<2*c.sr)short++;else{n++;if(Math.abs(b.tempo-tb[0])>1e-6||b.beats.map(t=>Math.round(t*c.sr/512)).join()!==[...tb.slice(1)].join())bad('beat',c,`${b.tempo} ${b.beats.length} / ${tb[0]} ${tb.length-1}`)}
+ if(c.p0){const p=A.trackPitch(y,{...o,minFrequency:c.p0,maxFrequency:c.p1}),g=T('f0'),v=T('vf');let k=0;for(let i=0;i<g.length;i++)if(p.voiced[i]===v[i]&&(!v[i]||Math.abs(1200*Math.log2(p.frequency[i]/g[i]))<1))k++;fr+=g.length;frok+=k;n++;if(g.length!==p.voiced.length||k/g.length<.99)bad('pitch',c,`${k}/${g.length}`)}
+ if(y.some((v,i)=>v!==before[i]))bad('入力の書き換え',c,'')}
+console.log(`照合 ${n}件、不合格 ${Object.values(B).flat().length}件、音程の基準が僅差で分かれた ${near}件(基準をそろえると一致)、2秒未満で拍を比べない ${short}件、声の高さ ${(100*frok/fr).toFixed(3)}%`);for(const k in B)console.log(k,B[k].length,'\n  '+B[k].slice(0,4).join('\n  '));process.exit(Object.keys(B).length?1:0);

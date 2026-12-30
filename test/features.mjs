@@ -1,0 +1,4 @@
+// 学習用: 調整側の録音の「テンポごとの特徴」を書き出す。features.mjs 音の置き場 DEVの部品 出力先 番号/台数
+import fs from 'fs';const [,,R,DEV,O,q]=process.argv,[k,n]=q.split('/').map(Number);const NF=115;const {Engine}=await import(DEV+'/engine.js'),{envelopes,repeats,describe}=await import(DEV+'/rhythm.js');const E=await Engine.load();
+const dev=m=>{const v=+m.who.replace(/\D/g,'');return m.set==='guitar'?v<3:v%2===1};let i=0;
+for(const d of ['groove','extra','guitar','slakh','band','slakh2','loops'])for(const f of fs.readdirSync(`${R}/${d}`).filter(f=>f.endsWith('.json')).sort()){const m=JSON.parse(fs.readFileSync(`${R}/${d}/${f}`));if(!dev(m)||i++%n!==k)continue;const y=new Float32Array(new Uint8Array(fs.readFileSync(`${R}/${d}/${f.replace('json','f32')}`)).buffer),v=envelopes(E,y,22050),r=describe(repeats(E,v.env,v.rate,v.T),v.env,v.rate,v.T),o=new Float32Array(163*115);r.forEach((x,j)=>o.set(x,j*115));fs.writeFileSync(`${O}/${d}__${f.slice(0,-5)}.f32`,o)}

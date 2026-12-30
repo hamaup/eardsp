@@ -1,0 +1,24 @@
+EarDSP follows the methods of librosa 0.11.0 (https://github.com/librosa/librosa), with thanks to its authors.
+Copyright (c) 2013--2023, librosa development team. ISC License; full text in THIRD_PARTY_LICENSES.
+
+These parts use the same steps and constants as librosa, so that results match. They were rewritten in C with WebAssembly SIMD and in TypeScript.
+
+  src/engine.ts  mel (mel bands)                        librosa/filters.py
+  src/index.ts   mfcc, chroma, tuning                   librosa/feature/spectral.py, core/pitch.py, filters.py
+  src/index.ts   trackPitch; src/core.c yin4, vit       librosa/core/pitch.py (pyin), sequence.py
+  src/index.ts   findSounds                             librosa/effects.py (split)
+  src/rhythm.ts  librosaBeats; src/core.c flux          librosa/beat.py, onset.py, feature/rhythm.py
+
+Other sources:
+
+  src/loudness.ts filters   filter design and constants as in libebur128. Copyright (c) 2011 Jan Kokemueller. MIT License; full text in THIRD_PARTY_LICENSES.
+  src/loudness.ts           ITU-R BS.1770-5, EBU R 128, EBU Tech 3341 and 3342
+  src/core.c vlog           constants of the logarithm from the Cephes Math Library, Stephen L. Moshier
+  src/rhythm.ts place       D. P. W. Ellis, Beat tracking by dynamic programming, 2007
+  src/index.ts trackPitch   M. Mauch and S. Dixon, pYIN: a fundamental frequency estimator using probabilistic threshold distributions, 2014
+
+The numbers in src/weights.ts and src/weights-onset.ts were learned from these recordings, all under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). No recording is included.
+
+  Groove MIDI Dataset   J. Gillick et al., Learning to groove with inverse sequence transformations, 2019. Google LLC
+  GuitarSet             Q. Xi et al., GuitarSet: a dataset for guitar transcription, 2018. https://zenodo.org/records/3371780
+  BabySlakh, Slakh2100  E. Manilow et al., Cutting music source separation some Slakh, 2019. https://zenodo.org/records/4599666

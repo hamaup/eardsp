@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>テンポと拍の見本</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1210);--ink:light-dark(#1a0f0c,#f8ece8);--soft:light-dark(#63514b,#c3aea7);--line:light-dark(#d9cdc8,#4b3a35);--stage:light-dark(#ff6d4f,#7d2413);--on:light-dark(#1a0f0c,#fff3ee);--wave:light-dark(#fff,#f0927b);--bad:light-dark(#a81d0c,#ff9d88)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+.in{max-width:1080px;margin:auto;padding-inline:max(4vw,16px)}
+.stage{background:var(--stage);color:var(--on);padding-block:18px 22px}
+h1,#bpm,h2{font-family:"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:400}
+h1{font-size:clamp(22px,5.4vw,34px);line-height:1.25;margin:0 0 14px}
+h2{font-size:21px;line-height:1.3;margin:0 0 8px}p{margin:0;max-width:42em}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:4px 24px;margin-top:16px}
+#bpm{font-size:clamp(64px,19vw,140px);line-height:1;font-variant-numeric:tabular-nums}
+#bpm small{font-size:20px;margin-left:8px;font-family:inherit}
+#dot{flex:none;width:54px;height:54px;border-radius:50%;background:var(--on);transform:scale(.35);margin-bottom:12px}
+canvas{display:block;width:100%;touch-action:manipulation}
+#zoom{height:150px;margin-top:8px}#all{height:52px;margin-top:10px;cursor:pointer}
+button,.pick{min-height:48px;border:2px solid currentColor;border-radius:99px;background:transparent;color:inherit;font:inherit;font-weight:700;padding:0 20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pick,#play{background:var(--on);color:var(--stage);border-color:var(--on)}.pick{color:light-dark(#fff,#4a1207)}#play{color:light-dark(#fff,#4a1207);min-width:120px}
+.pick{position:relative}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+:is(button,#all):focus-visible,.pick:focus-within{outline:3px solid currentColor;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.say{font-weight:700;overflow-wrap:anywhere}
+main{padding-block:28px 48px;display:grid;gap:32px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
+.soft{font-size:14.5px;color:var(--soft);margin-top:6px}
+#cands{display:grid;gap:8px;margin-top:12px}
+#cands button{justify-content:space-between;gap:12px;border-color:var(--line);border-radius:12px;width:100%;font-variant-numeric:tabular-nums}
+#cands button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#cands span{font-weight:400;font-size:14.5px}
+#vary[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#tap{width:100%;min-height:104px;border-radius:16px;margin-top:12px;font-size:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none}#tap:active{background:var(--ink);color:var(--bg)}
+ul{margin:8px 0 0;padding-left:1.25em}#err{color:var(--on);font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="stage"><div class="in">
+<h1>曲を選ぶと、テンポと拍が分かる</h1>
+<label class="pick"><span>曲や動画を選ぶ</span><input type="file" id="file" accept="audio/*,video/*"></label>
+<div class="top"><div><div id="bpm" aria-live="polite">…</div><p class="say" id="name">準備しています</p></div><div id="dot" aria-hidden="true"></div></div>
+<p id="err" role="alert" hidden></p>
+<canvas id="zoom" role="img" aria-label="音の波形と、見つけた拍の位置"></canvas>
+<canvas id="all" role="slider" tabindex="0" aria-label="再生する場所" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+<div class="bar"><button id="play" disabled>再生</button><button id="click" aria-pressed="true">拍の音 入</button><span id="time"></span></div>
+</div></div>
+<main class="in">
+<section><h2>耳で確かめる</h2><p>再生すると、見つけた拍で「コッ」と鳴ります。聞き取りやすいように、曲は小さめに鳴らします。手拍子を打ちたい所で鳴れば正解です。</p><div class="bar"><button id="test">「コッ」だけ鳴らす</button></div><p class="soft">「コッ」だけも聞こえないときは、音量とマナーモードを確かめてください。聞こえるのに合わないときは、拍の見つけ間違いです。下の「速すぎる、遅すぎるとき」で直せることがあります。</p><p class="soft">縦の線が、見つけた拍です。下の細い帯を押すと、その場所へ移ります。</p></section>
+<section><h2>速すぎる、遅すぎるとき</h2><p>半分や倍の速さと間違えることがあります。合いそうな数字を押すと、拍を付け直します。</p><div id="cands"></div><div class="bar"><button id="vary" aria-pressed="false" disabled>途中で速さが変わる曲</button></div><p class="soft">だんだん速くなる曲や、生演奏で揺れる曲は、これを押すと拍が合いやすくなります。</p></section>
+<section><h2>聞こえる音量</h2><p><b id="lufs" style="font-size:34px;line-height:1.2;font-variant-numeric:tabular-nums">…</b></p><p class="soft" id="loud"></p></section>
+<section><h2>自分でたたいて比べる</h2><p>再生しながら、曲に合わせて4回以上押してください。押すたびに「ポン」と鳴ります。</p><button id="tap">ここをたたく</button><p class="say" id="tapped" aria-live="polite" style="margin-top:10px"></p></section>
+<section><h2>結果を伝える</h2><p>合っていても違っていても、結果をコピーしてGitHubのIssueに貼ってもらえると、直す手がかりになります。</p><div class="bar"><button id="copy" disabled>結果をコピー</button><span id="copied" role="status"></span></div><p class="soft" id="text" style="white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all"></p></section>
+<section><h2>選べる音</h2><ul><li>端末に保存してある曲、録音、動画。長さは10分くらいまで。</li><li>Apple MusicやSpotifyなどの曲は、保護されているので選べません。別の機器で曲を流し、スマホで録音や動画を撮って選ぶと試せます。</li><li>選んだ音は、この端末の中だけで調べます。どこにも送りません。</li></ul></section>
+</main>
+<script type="module">
+import { load } from "../dist/index.js";
+const $ = id => document.getElementById(id), R = 200;
+let audio, ctx, S = null, job = 0, node = null, startAt = 0, pos = 0, clickOn = true, taps = [], tapped = 0;
+
+// 見本の音: 112 BPMのドラムとベース
+function sample() {
+  let q = 1; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647;
+  const sr = 44100, b = 60 / 112, n = Math.round(sr * b * 32), buf = new AudioBuffer({ length: n, sampleRate: sr, numberOfChannels: 1 }), y = buf.getChannelData(0), TAU = 2 * Math.PI;
+  const put = (beat, len, f) => { const s = Math.round(beat * b * sr); for (let i = 0; i < len * sr && s + i < n; i++) y[s + i] += f(i / sr); };
+  for (let bar = 0; bar < 8; bar++) {
+    const o = bar * 4;
+    for (const k of [0, 1.5, 2, 3.75]) put(o + k, .3, t => .6 * Math.sin(TAU * (50 * t + 3 * (1 - Math.exp(-35 * t)))) * Math.exp(-11 * t));
+    for (const k of [1, 3]) put(o + k, .2, t => .3 * (rnd() * 2 - 1) * Math.exp(-20 * t));
+    for (let k = 0; k < 4; k += .5) put(o + k, .06, t => .08 * (rnd() * 2 - 1) * Math.exp(-70 * t));
+    const root = [110, 110, 87.3, 98][bar % 4];
+    for (const k of [0, .5, 1.5, 2, 2.5, 3.5]) put(o + k, .24, t => .16 * (Math.sin(TAU * root * t) + .4 * Math.sin(2 * TAU * root * t)) * Math.min(1, t * 200) * Math.exp(-5 * t));
+  }
+  return buf;
+}
+const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const near = (a, b) => Math.abs(a / b - 1) < .04;
+const relation = (a, b) => near(a, b) ? "同じ" : near(a, b / 2) ? "半分" : near(a, b * 2) ? "倍" : "違う";
+const now = () => node ? Math.max(0, Math.min(S.dur, ctx.currentTime - startAt - (ctx.outputLatency || 0))) : pos;
+
+function fail(m) { $("err").textContent = m; $("err").hidden = !m; }
+async function analyse(buf, name, id) {
+  $("bpm").textContent = "…"; $("name").textContent = "調べています"; await new Promise(r => setTimeout(r, 40));
+  const t = performance.now(), r = audio.detectBeats(buf), ms = performance.now() - t; if (id !== job) return;
+  const step = buf.sampleRate / R, n = Math.ceil(buf.duration * R), env = new Float32Array(n), y = buf.getChannelData(0); let top = 1e-6;
+  for (let i = 0; i < n; i++) { let m = 0; for (let k = Math.floor(i * step), e = Math.min(y.length, (i + 1) * step); k < e; k++) { const v = Math.abs(y[k]); if (v > m) m = v; } env[i] = m; if (m > top) top = m; }
+  for (let i = 0; i < n; i++) env[i] /= top;
+  S = { buf, top: Math.max(.05, top), name, dur: buf.duration, env, ms, auto: r.tempo, tempo: r.tempo, beats: r.beats, cands: r.candidates.map(c => ({ tempo: c.tempo, p: c.probability })) };
+  if (r.tempo) for (const [q, w] of [[.5, "半分"], [2, "倍"]]) { const v = r.tempo * q; if (v >= 30 && v <= 300 && !S.cands.some(c => near(c.tempo, v))) S.cands.push({ tempo: v, w }); }
+  const l = S.loud = audio.measureLoudness(buf), one = v => Number.isFinite(v) ? v.toFixed(1).replace("-", "−") : "—"; $("lufs").textContent = `${one(l.integrated)} LUFS`; $("loud").textContent = `0に近いほど大きく聞こえます。小さい所と大きい所の差は${one(l.range)}、波の一番高い所は${one(l.truePeak)} dBです。${l.truePeak > 0 ? "0を超えているので、音が割れるかもしれません。" : ""}`;
+  pos = 0; taps = []; tapped = 0; $("play").disabled = $("copy").disabled = $("vary").disabled = false; $("all").setAttribute("aria-valuemax", Math.floor(S.dur)); show();
+}
+function show() {
+  const gaps = S.beats.slice(1).map((t, i) => t - S.beats[i]).sort((a, b) => a - b), at = q => Math.round(60 / gaps[Math.round((gaps.length - 1) * q)]);
+  $("bpm").replaceChildren(S.tempo ? String(Math.round(S.tempo)) : "—"); if (S.tempo) { const s = document.createElement("small"); s.textContent = "BPM"; $("bpm").append(s); }
+  $("name").textContent = S.tempo ? S.name + (S.vary && gaps.length > 8 ? `(およそ${at(.9)}〜${at(.1)}の間で変わる)` : "") : `${S.name}: 拍が見つかりませんでした`;
+  $("cands").replaceChildren(...S.cands.map(c => { const b = document.createElement("button"), s = document.createElement("span"); b.append(`${Math.round(c.tempo)} BPM`, s); s.textContent = c.w ?? `可能性 ${c.p < .01 ? "1%未満" : Math.round(c.p * 100) + "%"}`; b.setAttribute("aria-pressed", !S.vary && near(c.tempo, S.tempo)); b.onclick = () => { const r = near(c.tempo, S.auto) ? S.first ?? null : audio.detectBeats(S.buf, { tempo: c.tempo }); S.first ??= { tempo: S.auto, beats: S.beats }; const v = r ?? S.first; S.vary = false; S.tempo = near(c.tempo, S.auto) ? S.auto : c.tempo; S.beats = v.beats; seekClicks(); show(); }; return b; }));
+  $("vary").setAttribute("aria-pressed", !!S.vary); tell(); draw();
+}
+function tell() {
+  $("tapped").textContent = tapped ? `あなたは ${Math.round(tapped)} BPM。自動の答え ${Math.round(S.auto)} は、${{ 同じ: "ほぼ同じです", 半分: "その半分です", 倍: "その倍です", 違う: "違う速さです" }[relation(S.auto, tapped)]}。` : taps.length ? `あと${Math.max(1, 4 - taps.length)}回` : "";
+  $("text").textContent = `テンポの見本の結果\n自動の答え: ${S.auto.toFixed(1)} BPM\n候補: ${S.cands.filter(c => !c.w).map(c => `${c.tempo.toFixed(1)}(${Math.round(c.p * 100)}%)`).join("、") || "なし"}\n選んだ速さ: ${S.tempo.toFixed(1)}${S.vary ? "(変わる曲として)" : ""}\n自分でたたいた速さ: ${tapped ? tapped.toFixed(1) : "なし"}\n長さ: ${clock(S.dur)}、調べた時間: ${(S.ms / 1000).toFixed(2)}秒\n端末: ${navigator.userAgent}`;
+  $("copied").textContent = "";
+}
+function draw() {
+  if (!S) return; const css = getComputedStyle($("zoom")), wave = getComputedStyle(probe).color, on = css.color, t = now(), d = Math.min(3, devicePixelRatio || 1);
+  const fit = c => { const w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext("2d"); g.clearRect(0, 0, w, h); return [g, w, h]; };
+  { const [g, w, h] = fit($("zoom")), span = Math.min(8, Math.max(4, w / d / 90)), a = t - span * .3, bar = Math.max(2, Math.round(2 * d)); g.fillStyle = wave;
+    for (let x = 0; x < w; x += bar + d) { const i0 = Math.floor((a + x / w * span) * R), i1 = Math.max(i0 + 1, Math.floor((a + (x + bar + d) / w * span) * R)); let m = 0; for (let i = Math.max(0, i0); i < Math.min(S.env.length, i1); i++) if (S.env[i] > m) m = S.env[i]; const k = m * h * .84; if (i1 > 0 && i0 < S.env.length) g.fillRect(x, (h - k) / 2, bar, Math.max(d, k)); }
+    g.fillStyle = on; for (const b of S.beats) if (b > a && b < a + span) g.fillRect((b - a) / span * w - d, 0, 2 * d, h);
+    const x = (t - a) / span * w; g.beginPath(); g.moveTo(x - 8 * d, 0); g.lineTo(x + 8 * d, 0); g.lineTo(x, 12 * d); g.fill(); g.beginPath(); g.moveTo(x - 8 * d, h); g.lineTo(x + 8 * d, h); g.lineTo(x, h - 12 * d); g.fill(); }
+  { const [g, w, h] = fit($("all")), n = S.env.length; for (let x = 0; x < w; x += 2 * d) { let m = 0; const i0 = Math.floor(x / w * n), i1 = Math.max(i0 + 1, Math.floor((x + 2 * d) / w * n)); for (let i = i0; i < i1 && i < n; i++) if (S.env[i] > m) m = S.env[i]; g.fillStyle = x / w * S.dur < t ? on : wave; const k = Math.max(d, m * h * .9); g.fillRect(x, (h - k) / 2, 1.4 * d, k); } }
+  let last = -9; for (const b of S.beats) { if (b > t) break; last = b; } $("dot").style.transform = `scale(${node ? .35 + .65 * Math.exp(-7 * (t - last)) : .35})`;
+  $("time").textContent = `${clock(t)} / ${clock(S.dur)}`; $("all").setAttribute("aria-valuenow", Math.floor(t));
+}
+const probe = document.createElement("i"); probe.style.cssText = "color:var(--wave);display:none"; document.body.append(probe);
+
+// 拍の音は、曲と同じ長さの音として先に作り、曲と同時に鳴らす。だから時間がたってもずれない。
+const tock = t => .9 * Math.min(1, t * 2000) * (.6 * Math.sin(2 * Math.PI * 1900 * t) + .4 * Math.sin(2 * Math.PI * 2850 * t)) * Math.exp(-32 * t);
+function clickTrack(beats, dur, sr) { const b = new AudioBuffer({ length: Math.max(1, Math.ceil(dur * sr)), sampleRate: sr, numberOfChannels: 1 }), y = b.getChannelData(0), n = Math.round(.11 * sr); for (const t of beats) { const s = Math.round(t * sr); for (let i = 0; i < n && s + i < y.length; i++) y[s + i] = tock(i / sr); } return b; }
+let song = null, beat = null, beatNode = null;
+function levels() { if (!song) return; const t = ctx.currentTime; song.gain.setTargetAtTime((clickOn ? .25 : .8) / S.top, t, .02); beat.gain.setTargetAtTime(clickOn ? .74 : 0, t, .01); }
+function startClicks(when, at) { if (beatNode) { beatNode.stop(); beatNode.disconnect(); } beatNode = ctx.createBufferSource(); beatNode.buffer = clickTrack(S.beats, S.dur, S.buf.sampleRate); beatNode.connect(beat); beatNode.start(when, at); }
+function seekClicks() { if (!node) return; const w = ctx.currentTime + .1; startClicks(w, Math.min(S.dur, w - startAt)); }
+async function wake() { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {} ctx ??= new AudioContext(); if (ctx.state !== "running") await ctx.resume(); }
+function stop(keep) { if (node) { const n = node; pos = keep ? now() : 0; node = null; n.onended = null; n.stop(); beatNode?.stop(); beatNode = null; song.disconnect(); beat.disconnect(); song = beat = null; } $("play").textContent = "再生"; draw(); }
+async function play(at) {
+  const id = job; await wake(); if (id !== job || node) return; if (at >= S.dur - .1) at = 0;
+  const n = ctx.createBufferSource(), w = ctx.currentTime + .15; song = ctx.createGain(); beat = ctx.createGain(); song.gain.value = (clickOn ? .25 : .8) / S.top; beat.gain.value = clickOn ? .74 : 0; song.connect(ctx.destination); beat.connect(ctx.destination);
+  n.buffer = S.buf; n.connect(song); startAt = w - at; startClicks(w, at); n.start(w, at); node = n; n.onended = () => stop(false);
+  $("play").textContent = "止める"; const loop = () => { if (node === n) { draw(); requestAnimationFrame(loop); } }; loop();
+}
+$("vary").onclick = async () => { const s = S, id = job; if (!s || $("vary").disabled) return; s.first ??= { tempo: s.auto, beats: s.beats }; if (s.vary) { s.vary = false; s.tempo = s.auto; s.beats = s.first.beats; } else { $("vary").disabled = true; $("name").textContent = "調べています"; await new Promise(r => setTimeout(r, 40)); const v = audio.detectBeats(s.buf, { tempo: "changing" }); if (id !== job || S !== s) return; $("vary").disabled = false; s.vary = true; s.tempo = v.tempo; s.beats = v.beats; } seekClicks(); show(); };
+$("play").onclick = () => node ? stop(true) : play(pos);
+$("click").onclick = () => { clickOn = !clickOn; $("click").setAttribute("aria-pressed", clickOn); $("click").textContent = clickOn ? "拍の音 入" : "拍の音 切"; levels(); };
+$("test").onclick = async () => { await wake(); const n = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = .68; n.buffer = clickTrack([0, .5, 1], 1.3, 44100); n.connect(g).connect(ctx.destination); n.start(ctx.currentTime + .05); };
+const go = t => { if (!S) return; const was = node; stop(true); pos = Math.max(0, Math.min(S.dur, t)); draw(); if (was) play(pos); };
+$("all").onclick = e => { const r = $("all").getBoundingClientRect(); go((e.clientX - r.left) / r.width * S?.dur); };
+$("all").onkeydown = e => { const k = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (k) { e.preventDefault(); go(now() + k); } };
+const tap = t => { if (!S) return; if (taps.length && t - taps.at(-1) > 2500) taps = []; taps.push(t); if (taps.length > 99) taps.shift(); if (taps.length >= 4) tapped = 60000 * (taps.length - 1) / (taps.at(-1) - taps[0]); else tapped = 0; tell(); };
+// たたいた音は「コッ」と区別できる低い「ポン」。iPhoneは指を離すまで音を許さないことがあるので、鳴らせなかった分は離したときに鳴らす。
+let owed = false;
+function pon() { owed = false; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(380, t + .12); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.6, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .22); }
+const hit = t => { tap(t); owed = true; if (ctx?.state === "running") pon(); else wake().then(() => owed && pon(), () => {}); $("tap").textContent = `${taps.length}回`; $("tap").animate?.([{ background: "#ff6d4f" }, { background: "transparent" }], 220); clearTimeout(hit.t); hit.t = setTimeout(() => $("tap").textContent = "ここをたたく", 2500); };
+$("tap").onpointerdown = e => hit(e.timeStamp); $("tap").onclick = () => { if (owed) wake().then(() => owed && pon(), () => {}); }; $("tap").onkeydown = e => { if (!e.repeat && (e.key === " " || e.key === "Enter")) hit(e.timeStamp); };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("text").textContent); $("copied").textContent = "コピーしました"; } catch { $("copied").textContent = "下の文字を長押しして写してください"; } };
+$("file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return; const id = ++job; stop(false); fail(""); const back = S; $("play").disabled = true;
+  const undo = m => { if (id !== job) return; fail(m); if (back) { show(); $("play").disabled = false; } };
+  if (f.size > 300e6) return undo("ファイルが大きすぎます。10分くらいまでの短い音か動画を選んでください。");
+  $("bpm").textContent = "…"; $("name").textContent = "読み込んでいます"; let buf;
+  try { const data = await f.arrayBuffer(), rate = f.size > 25e6 ? 22050 : 44100; let c; try { c = new OfflineAudioContext(1, 1, rate); } catch { c = new OfflineAudioContext(1, 1, 44100); } buf = await c.decodeAudioData(data); }
+  catch { return undo("この音は開けませんでした。保護された曲か、このブラウザが読めない形式です。MP3、M4A、WAVなどで試してください。"); }
+  if (id !== job) return;
+  try { await analyse(buf, f.name, id); } catch (x) { undo(x.code === "OUT_OF_MEMORY" ? "音が長すぎて調べきれませんでした。短い音で試してください。" : `調べられませんでした(${x.message})`); }
+};
+const ro = new ResizeObserver(draw); ro.observe($("zoom")); matchMedia("(prefers-color-scheme:dark)").addEventListener("change", draw); const mo = new MutationObserver(draw); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+try { audio = await load(); if (!job) await analyse(sample(), "見本の音(合成、112 BPM)", 0); } catch (x) { $("bpm").textContent = "—"; $("name").textContent = ""; fail(`このブラウザでは動きませんでした(${x.message})`); }
+</script>
+</body>
+</html>

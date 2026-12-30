@@ -1,0 +1,31 @@
+{
+  "name": "eardsp",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "README.ja.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_LICENSES"
+  ],
+  "scripts": {
+    "build": "sh build.sh"
+  },
+  "license": "MIT",
+  "description": "Tempo, beats, note starts, loudness (LUFS), pitch and spectral features of a sound, in the browser and Node. 23 KB gzipped, no dependencies.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hamaup/eardsp.git"
+  }
+}

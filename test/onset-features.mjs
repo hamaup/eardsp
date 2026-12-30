@@ -1,0 +1,2 @@
+import fs from 'node:fs';const [,,R,DEV,O]=process.argv,{Engine}=await import(DEV+'/engine.js'),{look}=await import(DEV+'/onsets.js'),E=await Engine.load();fs.mkdirSync(O,{recursive:true});
+JSON.parse(fs.readFileSync(R+'/_onsets.json')).filter(d=>d.part==='dev').forEach((d,i)=>{const y=new Float32Array(new Uint8Array(fs.readFileSync(d.f+'.f32')).buffer);fs.writeFileSync(`${O}/${i}.f32`,look(E,y,22050).x)});
