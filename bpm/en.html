@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BPM finder: get the tempo and check it by ear, free</title>
+<link rel="canonical" href="https://hamaup.github.io/eardsp/bpm/en.html">
+<link rel="alternate" hreflang="ja" href="https://hamaup.github.io/eardsp/bpm/"><link rel="alternate" hreflang="en" href="https://hamaup.github.io/eardsp/bpm/en.html"><link rel="alternate" hreflang="x-default" href="https://hamaup.github.io/eardsp/bpm/en.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"BPM finder","url":"https://hamaup.github.io/eardsp/bpm/en.html","description":"Choose a song file to get its BPM. Hear clicks on every beat, switch to half or double, and save beat times for video editing. No sign-up, nothing is uploaded.","applicationCategory":"MultimediaApplication","operatingSystem":"Any","inLanguage":"en","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}</script>
+<meta name="description" content="Choose a song file to get its BPM. Hear clicks on every beat, switch to half or double, and save beat times for video editing. No sign-up, nothing is uploaded.">
+<meta property="og:title" content="BPM finder: get the tempo and check it by ear, free"><meta property="og:description" content="Choose a song file to get its BPM. Hear clicks on every beat, switch to half or double, and save beat times for video editing. No sign-up, nothing is uploaded.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+<style>
+:root{--field:#ff7a5c}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171614);--ink:light-dark(#161615,#f3f1ec);--soft:light-dark(#5b5953,#b6b3aa);--line:light-dark(#d5d2ca,#45433e);--pane:light-dark(#f3f1ea,#22211e);--warn:light-dark(#8a3b00,#ffb27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
+h1,h2,.big{font-family:"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:400;line-height:1.2;margin:0}
+h1{font-size:clamp(27px,4vw,42px);text-wrap:balance}h2{font-size:clamp(20px,2.4vw,26px);margin-bottom:12px}h3{font-size:16px;margin:0 0 2px}
+p{margin:0;max-width:44em}a{color:inherit;text-underline-offset:3px}
+.top{background:var(--field);color:#161615;padding-block:20px 22px}
+.head{display:flex;justify-content:space-between;align-items:start;gap:16px}.head p{margin-top:6px}
+.lang{flex:none;display:inline-flex;align-items:center;min-height:44px}
+button,.pick,select,input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;padding:6px 14px;cursor:pointer}
+button:hover,.pick:hover{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.top .pick{background:#161615;color:#fff;border-color:#161615;font-weight:700;padding:10px 24px;font-size:17px}
+.pick{position:relative;display:inline-flex;align-items:center;justify-content:center}.pick input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}
+button[aria-pressed=true]{background:var(--field);color:#161615;border-color:var(--field);font-weight:700}
+:is(button,a,select,input,canvas,summary):focus-visible,.pick:focus-within{outline:3px solid #0a7cff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.one{flex-wrap:nowrap;min-height:44px}.one input{flex:none}
+.note{color:var(--soft);font-size:14.5px}.warn{color:var(--warn);font-weight:700}
+main{padding-block:24px 48px}
+.more{border-top:2px solid var(--ink);margin-top:40px;padding-top:24px;display:grid;gap:32px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.more ol,.more ul{margin:0;padding-left:1.4em}.more li{margin-bottom:6px}
+details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}details p{padding-bottom:12px}
+.drop{outline:4px dashed #0a7cff;outline-offset:-8px}
+.result{display:flex;flex-wrap:wrap;align-items:end;gap:8px 40px;margin-top:10px}.result .big{font-size:clamp(76px,13vw,150px);line-height:1;font-variant-numeric:tabular-nums}.result b{font-size:24px}
+#other{padding-bottom:12px}#tempos{margin-top:6px}#tempos button{background:#ffffff55;color:#161615;border-color:#161615;font-weight:700;font-size:18px}#tempos button[aria-pressed=true]{background:#161615;color:#fff}
+#say{min-height:1.7em;font-weight:700}
+#wave{display:block;width:100%;height:190px;background:var(--pane);border-radius:8px;cursor:pointer}
+.two{display:grid;gap:28px 48px;margin-top:32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.tap{min-height:64px;min-width:150px;font-weight:700;background:var(--field);color:#161615;border-color:var(--field);touch-action:manipulation}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+<div class="head"><div><h1>BPM finder: check the tempo by ear</h1><p>Choose a song to get its BPM. Then hear clicks on every beat found, and know whether it is right.</p></div><a class="lang" href="index.html" lang="ja">日本語</a></div>
+<div class="row" style="margin-top:14px"><label class="pick">Choose a song<input type="file" id="file" accept="audio/*,video/*" disabled></label>
+<span>The song stays on this device. No sign-up, no daily limit.</span></div>
+<div class="result"><div><span class="big" id="bpm">–</span> <b>BPM</b></div>
+<div id="other" hidden><p id="ask"></p><div class="row" id="tempos"></div></div></div>
+<p id="say" role="status">Getting ready…</p>
+</div></div>
+<main class="in">
+<canvas id="wave" tabindex="0" role="slider" aria-label="Position in the song" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+<div class="row" style="margin-top:12px"><button class="main" id="play" disabled>Play with clicks</button><button id="click" aria-pressed="true">Clicks</button><button id="shift" disabled>Move the first beat</button>
+<select id="bar" aria-label="Beats in a bar"><option value="4">4 beats a bar</option><option value="3">3 beats a bar</option><option value="2">2 beats a bar</option></select>
+<label class="row one"><input type="checkbox" id="changing" style="width:22px;height:22px"> The speed changes (live playing)</label></div>
+<p class="note" style="margin-top:6px">The first beat of a bar is not detected. Press “Move” until the high click falls on it.</p>
+<div class="two">
+<section><h2>Use the beats in a video</h2><p>Save the beat times for cutting on the beat. Or put the click sound on your editing timeline: its peaks mark the beats.</p>
+<div class="row" style="margin-top:10px"><select id="every" aria-label="How often"><option value="1">Every beat</option><option value="2">Every 2 beats</option><option value="bar" selected>Every bar</option><option value="2bar">Every 2 bars</option></select><button id="csv" disabled>Times (CSV)</button><button id="wav" disabled>Click sound (WAV)</button></div><p class="note" id="count" style="margin-top:6px"></p></section>
+<section><h2>Tap it yourself</h2><p>Press in time with the music, 4 times or more. Works without a file.</p>
+<div class="row" style="margin-top:10px"><button id="tap" class="tap">Tap here</button><span><b id="tapped" class="big" style="font-size:30px">–</b> BPM</span><button id="use" hidden>Find beats at this tempo</button></div></section>
+</div>
+<div class="more">
+<section><h2>When it shows half or double</h2><p>Software often answers 160 for a song at 80. If the clicks feel twice too fast or too slow, press another number above. The beats are then found again at that tempo.</p></section>
+<section><h2>How often is it right?</h2><p>On 24 songs with drums whose composer publishes the BPM, the first number was right for 18, and one of the choices for 21 (December 2026). Songs with vocals have not been counted yet.</p></section>
+<section><h2>Questions</h2>
+<details><summary>What is BPM?</summary><p>The number of beats in one minute. 60 is one beat a second, 120 is two.</p></details>
+<details><summary>Which files work?</summary><p>MP3, WAV, M4A and any other audio or video your browser can play. Songs on YouTube or streaming services cannot be opened: tap instead.</p></details>
+<details><summary>Is my song uploaded?</summary><p>No. Everything is computed inside this page.</p></details>
+</section>
+<section><h2>For developers</h2><p>This tool is built on EarDSP, a free library you can add to your own app. <a href="https://github.com/hamaup/eardsp">GitHub</a></p></section>
+</div>
+</main>
+<script type="module" onerror="document.getElementById('say').textContent='The page could not load completely. Check the connection and reload.'">
+import { load } from "../dist/index.js";
+const $ = (id) => document.getElementById(id), wave = $("wave"), ctx = wave.getContext("2d");
+const audio = await load(), player = new AudioContext(), clicks = new GainNode(player);
+clicks.connect(player.destination);
+let song = null, tempo = 0, beats = [], choices = [], first = 0, peaks = null, clickSound = null, nodes = null, startedAt = 0, from = 0, frame = 0, job = 0, name = "", taps = [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+
+async function open(file) {
+  const mine = ++job; stop(); song = null; beats = []; from = 0; enable(false);
+  $("other").hidden = true; $("bpm").textContent = "–"; $("count").textContent = ""; $("say").textContent = "Measuring…"; draw();
+  const sound = await file.arrayBuffer().then((d) => player.decodeAudioData(d)).catch(() => null);
+  if (mine !== job) return;
+  if (!sound) return $("say").textContent = "This file could not be opened. Choose an MP3 or WAV.";
+  await wait(40); if (mine !== job) return;
+  name = file.name.replace(/\.\w+$/, ""); song = sound; $("changing").checked = false; first = 0;
+  // Waveform: the highest point of every 0.02 s
+  const d = sound.getChannelData(0), step = Math.round(sound.sampleRate / 50); let top = 1e-6;
+  peaks = Float32Array.from({ length: Math.ceil(d.length / step) }, (_, i) => { let m = 0; for (let j = i * step; j < Math.min(d.length, (i + 1) * step); j += 4) m = Math.max(m, Math.abs(d[j])); top = Math.max(top, m); return m }).map((v) => v / top);
+  const found = audio.detectBeats(sound);
+  if (!found.beats.length) { $("say").textContent = "No beat was found. Try a song with a clear rhythm, or tap below."; song = null; return draw() }
+  // Offer half and double too
+  choices = [found.tempo, found.tempo / 2, found.tempo * 2, ...found.candidates.map((c) => c.tempo)].filter((t, i, all) => t >= 40 && t <= 240 && all.findIndex((u) => Math.abs(u / t - 1) < .03) === i).slice(0, 5);
+  set(found.tempo, found.beats);
+}
+function set(t, b) {
+  const again = !!nodes; if (again) { from = now(); stop() }
+  tempo = t; beats = b; first %= +$("bar").value;
+  const changing = $("changing").checked;
+  $("bpm").textContent = changing ? range() : nice(t);
+  $("other").hidden = changing; $("ask").textContent = "Not right? Press another number";
+  $("tempos").replaceChildren(...choices.map((c) => { const x = document.createElement("button"); x.textContent = nice(c); x.setAttribute("aria-pressed", Math.abs(c / t - 1) < .03); x.onclick = () => again_(c); return x }));
+  $("say").textContent = changing ? "From the slowest to the fastest part of the song." : "Press play and listen: do the clicks fit the music?";
+  enable(true); makeClicks(); count(); draw(); if (again) start();
+}
+const nice = (t) => Math.abs(t - Math.round(t)) < .25 ? String(Math.round(t)) : t.toFixed(1);
+function again_(t) { set(t, audio.detectBeats(song, { tempo: t }).beats) }
+// Changing speed: from the 10th to the 90th percentile of the tempo over 8 beats
+function range() { const v = []; for (let i = 8; i < beats.length; i++) v.push(480 / (beats[i] - beats[i - 8])); if (!v.length) return "–"; v.sort((a, b) => a - b); const a = Math.round(v[Math.floor(v.length * .1)]), b = Math.round(v[Math.floor(v.length * .9)]); return a === b ? String(a) : `${a}–${b}` }
+const enable = (on) => { for (const id of ["play", "shift", "csv", "wav"]) $(id).disabled = !on };
+const isFirst = (i) => i % +$("bar").value === first;
+
+function makeClicks() {
+  const sr = song.sampleRate, b = clickSound = new AudioBuffer({ length: song.length, sampleRate: sr }), d = b.getChannelData(0), n = Math.round(sr * .045);
+  beats.forEach((t, i) => { const f = isFirst(i) ? 1760 : 1100, s = Math.round(t * sr); for (let j = 0; j < n && s + j < d.length; j++) d[s + j] = .8 * Math.sin(2 * Math.PI * f * j / sr) * Math.exp(-j / sr * 90) });
+}
+const now = () => nodes ? Math.min(song.duration, Math.max(from, from + player.currentTime - startedAt - (player.outputLatency || 0))) : from;
+async function start() {
+  await player.resume(); if (nodes || !song) return;
+  if (from >= song.duration - .05) from = 0;
+  const a = new AudioBufferSourceNode(player, { buffer: song }), b = new AudioBufferSourceNode(player, { buffer: clickSound }), t = player.currentTime + .03;
+  a.connect(player.destination); b.connect(clicks); a.start(t, from); b.start(t, from); startedAt = t; nodes = [a, b];
+  a.onended = () => { stop(); from = 0; draw() };
+  $("play").textContent = "Stop"; draw();
+}
+function stop() { if (nodes) { nodes[0].onended = null; nodes.forEach((n) => n.stop()) } nodes = null; $("play").textContent = "Play with clicks" }
+$("play").onclick = () => { if (nodes) { from = now(); stop(); draw() } else start() };
+$("click").onclick = () => { const on = $("click").getAttribute("aria-pressed") !== "true"; $("click").setAttribute("aria-pressed", on); clicks.gain.value = on ? 1 : 0 };
+const redo = () => { if (!song) return; const p = !!nodes; if (p) { from = now(); stop() } makeClicks(); count(); draw(); if (p) start() };
+$("shift").onclick = () => { first = (first + 1) % +$("bar").value; redo() };
+$("bar").onchange = () => { first %= +$("bar").value; redo() };
+$("changing").onchange = async () => { if (!song) return; const mine = job; $("say").textContent = "Measuring…"; await wait(40); if (mine !== job) return; if ($("changing").checked) { const r = audio.detectBeats(song, { tempo: "changing" }); set(r.tempo, r.beats) } else again_(choices[0]) };
+
+// Top: 10 seconds around now. Bottom: the whole song
+const SPAN = 10, LOW = 34;
+const left = (t) => Math.max(0, Math.min(song.duration - SPAN, t - SPAN * .3));
+function draw() {
+  cancelAnimationFrame(frame);
+  const k = devicePixelRatio || 1, w = wave.clientWidth, h = wave.clientHeight, css = getComputedStyle(document.body), ink = css.color;
+  if (wave.width !== Math.round(w * k)) wave.width = Math.round(w * k); if (wave.height !== Math.round(h * k)) wave.height = Math.round(h * k);
+  ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, w, h);
+  if (!song) return;
+  const t = now(), a = left(t), H = h - LOW - 10, span = Math.min(SPAN, song.duration), X = (s) => (s - a) / span * w;
+  beats.forEach((b, i) => { if (b < a - .1 || b > a + span) return; const f = isFirst(i), near = nodes && t >= b && t - b < .12; ctx.fillStyle = f ? "#ff7a5c" : "#ff7a5c88"; ctx.fillRect(X(b) - (f ? 2 : 1), f ? 0 : 16, f ? 4 : 2, H - (f ? 0 : 16)); if (near) { ctx.beginPath(); ctx.arc(X(b), f ? 10 : 22, 9, 0, 7); ctx.fillStyle = "#ff7a5c"; ctx.fill() } });
+  ctx.fillStyle = ink; ctx.globalAlpha = .75;
+  for (let i = Math.floor(a * 50); i < Math.min(peaks.length, (a + span) * 50); i++) { const v = peaks[i] * (H - 40) / 2; ctx.fillRect(X(i / 50), H / 2 + 8 - v, Math.max(1, w / span / 50 - 1), Math.max(1, 2 * v)) }
+  ctx.globalAlpha = .4;
+  for (let x = 0; x < w; x += 2) { const i = Math.floor(x / w * peaks.length), v = peaks[i] * LOW / 2; ctx.fillRect(x, h - LOW / 2 - v, 1.4, 2 * v) }
+  ctx.globalAlpha = .18; ctx.fillRect(a / song.duration * w, h - LOW, span / song.duration * w, LOW); ctx.globalAlpha = 1;
+  ctx.fillStyle = "#0a7cff"; ctx.fillRect(X(t) - 1, 0, 2, H); ctx.fillRect(t / song.duration * w - 1, h - LOW, 2, LOW);
+  wave.setAttribute("aria-valuemax", Math.round(song.duration)); wave.setAttribute("aria-valuenow", Math.round(t)); wave.setAttribute("aria-valuetext", clock(t));
+  if (nodes) frame = requestAnimationFrame(draw);
+}
+const seek = (t) => { if (!song) return; const p = !!nodes; stop(); from = Math.max(0, Math.min(song.duration - .01, t)); draw(); if (p) start() };
+wave.onclick = (e) => { if (!song) return; const r = wave.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; seek(e.clientY > r.bottom - LOW - 6 ? x * song.duration : left(now()) + x * Math.min(SPAN, song.duration)) };
+wave.onkeydown = (e) => { const d = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (d) { e.preventDefault(); seek(now() + d) } };
+addEventListener("resize", draw);
+
+const picked = () => { const v = $("every").value, n = v === "bar" ? +$("bar").value : v === "2bar" ? 2 * +$("bar").value : +v; return beats.filter((_, i) => i >= (n > 2 || v.endsWith("bar") ? first : 0) && (i - (v.endsWith("bar") ? first : 0)) % n === 0) };
+const count = () => { const n = picked().length; $("count").textContent = `${n} times` };
+$("every").onchange = () => song && count();
+$("csv").onclick = () => save(new Blob(["number,seconds\r\n" + picked().map((t, i) => `${i + 1},${t.toFixed(3)}`).join("\r\n") + "\r\n"], { type: "text/csv" }), name + "-beats.csv");
+$("wav").onclick = () => {
+  // Clicks only at the chosen times
+  const sr = song.sampleRate, n = song.length, v = new DataView(new ArrayBuffer(44 + 2 * n)), str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + 2 * n, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, 2 * sr, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, 2 * n, true);
+  for (const t of picked()) { const s = Math.round(t * sr); for (let j = 0; j < sr * .045 && s + j < n; j++) v.setInt16(44 + 2 * (s + j), 26000 * Math.sin(2 * Math.PI * 1100 * j / sr) * Math.exp(-j / sr * 90), true) }
+  save(new Blob([v], { type: "audio/wav" }), name + "-clicks.wav");
+};
+const tap = (e) => { const t = e.timeStamp; if (taps.length && t - taps.at(-1) > 2500) taps = []; taps.push(t); if (taps.length > 16) taps.shift(); const v = taps.length > 3 ? 60000 * (taps.length - 1) / (taps.at(-1) - taps[0]) : 0; $("tapped").textContent = v ? v.toFixed(v < 100 ? 1 : 0) : `${4 - taps.length} more`; $("use").hidden = !(v >= 40 && v <= 240 && song); $("use").value = v };
+$("tap").onpointerdown = tap; $("tap").onkeydown = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); tap(e) } };
+$("use").onclick = () => { const v = +$("use").value; $("changing").checked = false; if (!choices.some((c) => Math.abs(c / v - 1) < .03)) choices = [...choices, v]; again_(choices.find((c) => Math.abs(c / v - 1) < .03)) };
+
+$("file").onchange = (e) => { if (e.target.files[0]) open(e.target.files[0]); e.target.value = "" };
+const drop = (on) => document.body.classList.toggle("drop", on);
+addEventListener("dragover", (e) => { e.preventDefault(); drop(true) }); addEventListener("dragleave", (e) => !e.relatedTarget && drop(false));
+addEventListener("drop", (e) => { e.preventDefault(); drop(false); e.dataTransfer.files[0] && open(e.dataTransfer.files[0]) });
+async function save(blob, filename) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }
+$("file").disabled = false;
+try { await open(new File([await (await fetch("sample.mp3")).blob()], "sample.mp3")); if (song) $("say").textContent = "This is a sample song. Press play to hear the clicks." } catch {}
+</script>
+</body>
+</html>
