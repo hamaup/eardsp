@@ -5,14 +5,14 @@
 **[ブラウザーですぐ試す](https://hamaup.github.io/eardsp/examples/)**: 曲の拍で写真を切り替える、動画の音量をそろえる、声の高さを線で見る。どれも、コピーしてそのまま使えるコード付きです。[テンポと拍の見本](https://hamaup.github.io/eardsp/demo/)もあります。
 
 ```sh
-npm install github:hamaup/eardsp
+npm install eardsp
 ```
 
 何も入れずに使うときは、配信サイトから直接読み込めます。ダブルクリックで開いたHTMLファイルでも動きます。
 
 ```html
 <script type="module">
-import { load } from "https://cdn.jsdelivr.net/gh/hamaup/eardsp@8f38bc897b45537e22a6a2f394ab2ddb49ecfbb4/dist/index.js";
+import { load } from "https://cdn.jsdelivr.net/npm/eardsp@0.1.0/dist/index.js";
 const audio = await load();
 </script>
 ```

@@ -1,7 +1,6 @@
 {
   "name": "eardsp",
-  "version": "0.1.0-alpha.0",
-  "private": true,
+  "version": "0.1.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -27,5 +26,27 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hamaup/eardsp.git"
+  },
+  "keywords": [
+    "audio",
+    "audio-analysis",
+    "music",
+    "beat-detection",
+    "bpm",
+    "tempo",
+    "onset-detection",
+    "pitch-detection",
+    "loudness",
+    "lufs",
+    "mfcc",
+    "librosa",
+    "wasm",
+    "web-audio",
+    "typescript"
+  ],
+  "author": "hamaup",
+  "homepage": "https://hamaup.github.io/eardsp/",
+  "bugs": {
+    "url": "https://github.com/hamaup/eardsp/issues"
   }
 }
