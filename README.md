@@ -8,6 +8,8 @@ Finds the tempo, beats, note starts, loudness, pitch, silence and spectral featu
 npm install eardsp
 ```
 
+With an AI assistant, give it [this guide](skills/working-with-sound-files/SKILL.md): how to find beats and match loudness, with a script to run and what to check. It is in the format of Agent Skills.
+
 Without npm or a bundler, import from a CDN. This works even in an HTML file opened by double-clicking:
 
 ```html
