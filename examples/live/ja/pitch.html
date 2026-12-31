@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>声の高さを線で見る</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+  body { margin: 16px; }
+  [hidden] { display: none !important; }
+  canvas { display: block; max-width: 100%; }
+  button, select, label, .button { display: inline-block; box-sizing: border-box; min-height: 44px; margin: 2px 0; padding: 8px 14px; border: 1px solid; border-radius: 6px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  select option { color: black; background: white; }
+  label:has(input) { position: relative; font-weight: bold; }
+  label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  label:has(:disabled), button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible, label:focus-within { outline: 3px solid #0a7cff; outline-offset: 2px; }
+</style>
+<script src="../../demo.js"></script> <!-- demo -->
+
+<label>歌や声を選ぶ<input type="file" id="file" accept="audio/*,video/*" disabled></label>
+<button id="play" disabled>再生</button>
+<p id="say" role="status">準備しています…</p>
+<canvas id="canvas" width="1280" height="640"></canvas>
+
+<script type="module" onerror="document.getElementById('say').textContent = '部品を読み込めませんでした。インターネットの接続を確かめて、開き直してください。'">
+import { load } from "../../../dist/index.js";
+
+const audio = await load();
+const $ = (id) => document.getElementById(id);
+const ctx = $("canvas").getContext("2d");
+const player = new AudioContext();
+const names = ["ド", "ド#", "レ", "レ#", "ミ", "ファ", "ファ#", "ソ", "ソ#", "ラ", "ラ#", "シ"];
+const maxSeconds = 60; // 調べる長さの上限。伸ばすと時間がかかる
+let sound = null, notes = [], step = 0, source = null, startedAt = 0, frame = 0, job = 0;
+
+async function run(file) {
+  const mine = ++job;
+  stop();
+  sound = null;
+  notes = [];
+  $("play").disabled = true;
+  $("say").textContent = "高さを調べています…";
+  draw();
+  const opened = await file.arrayBuffer().then((data) => player.decodeAudioData(data)).catch(() => null);
+  if (mine !== job) return; // 待つ間に、別の音が選ばれた
+  if (!opened) return $("say").textContent = "この音は開けませんでした。MP3やWAVなどを選んでください。";
+  await new Promise((done) => setTimeout(done, 50)); // 先に画面を書き換える
+
+  // 長い音は、はじめの部分だけにする
+  sound = new AudioBuffer({ length: Math.min(opened.length, maxSeconds * opened.sampleRate), numberOfChannels: opened.numberOfChannels, sampleRate: opened.sampleRate });
+  for (let c = 0; c < opened.numberOfChannels; c++) sound.copyToChannel(opened.getChannelData(c).subarray(0, sound.length), c);
+
+  // 時刻ごとの高さ(Hz)を調べ、音の番号に直す(69がラ、1増えると半音上)
+  const pitch = audio.trackPitch(sound, { minFrequency: 65, maxFrequency: 1100 });
+  notes = Array.from(pitch.frequency, (hz) => 69 + 12 * Math.log2(hz / 440)); // 聞き取れない所は NaN
+  step = pitch.secondsPerFrame;
+  $("play").disabled = false;
+  $("say").textContent = !notes.some(Number.isFinite) ? "声の高さが見つかりませんでした。伴奏の無い声で試してください。"
+    : opened.length > sound.length ? `はじめの${maxSeconds}秒を調べました。` : "線の高さが、声の高さです。";
+  draw();
+}
+
+const now = () => source ? Math.max(0, player.currentTime - startedAt - (player.outputLatency || 0)) : 0;
+
+function draw() {
+  cancelAnimationFrame(frame); // 描く繰り返しは、いつも1つだけにする
+  const { width, height } = ctx.canvas, size = 14 * width / ctx.canvas.clientWidth, left = size * 4;
+  ctx.fillStyle = "#161615";
+  ctx.fillRect(0, 0, width, height);
+  const heard = notes.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!heard.length) return;
+  // 息や雑音で一瞬だけ外れた所は、図の外に出す
+  const low = Math.floor(heard[Math.floor(heard.length * 0.03)]) - 2.5;
+  const high = Math.ceil(heard[Math.floor(heard.length * 0.97)]) + 2.5;
+  const y = (note) => height - (note - low) / (high - low) * height;
+  const x = (time) => left + time / sound.duration * (width - left);
+
+  // 音名の線
+  ctx.font = `${size}px sans-serif`;
+  ctx.textBaseline = "middle";
+  let last = Infinity;
+  for (let n = Math.ceil(low); n < high; n++) {
+    const name = names[n % 12];
+    if (name.endsWith("#")) continue;
+    ctx.fillStyle = "#4a4a46";
+    ctx.fillRect(left, y(n), width - left, 2);
+    ctx.fillStyle = "#d8d6cf";
+    if (last - y(n) < size * 1.2) continue; // 文字が重なる所は飛ばす
+    ctx.fillText(name + (Math.floor(n / 12) - 1), size / 2, y(n));
+    last = y(n);
+  }
+  // 声の高さの線
+  ctx.strokeStyle = "#ff8a70";
+  ctx.lineWidth = size / 3;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.beginPath();
+  notes.forEach((n, i) => Number.isFinite(n) && (Math.abs(n - notes[i - 1]) < 1 ? ctx.lineTo(x(i * step), y(n)) : ctx.moveTo(x(i * step), y(n))));
+  ctx.stroke();
+  if (!source) return;
+  ctx.fillStyle = "white";
+  ctx.fillRect(x(now()), 0, 4, height);
+  frame = requestAnimationFrame(draw);
+}
+
+function stop() {
+  if (source) source.onended = null, source.stop();
+  source = null;
+  $("play").textContent = "再生";
+}
+
+$("play").onclick = async () => {
+  if (source) return stop(), draw();
+  await player.resume();
+  source = new AudioBufferSourceNode(player, { buffer: sound });
+  source.connect(player.destination);
+  source.onended = () => (stop(), draw());
+  source.start();
+  startedAt = player.currentTime;
+  $("play").textContent = "止める";
+  draw();
+};
+$("file").onchange = (e) => e.target.files[0] && run(e.target.files[0]);
+// 準備ができたので、選べるようにする
+$("file").disabled = false;
+$("say").textContent = "1人の声か、1つの楽器の音を選んでください。";
+run(await (await fetch("../../assets/voice.mp3")).blob()); // demo
+</script>
+</html>

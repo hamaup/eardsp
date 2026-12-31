@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>曲の拍で写真を切り替える</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+  body { margin: 16px; }
+  [hidden] { display: none !important; }
+  canvas { display: block; max-width: 100%; }
+  button, select, label, .button { display: inline-block; box-sizing: border-box; min-height: 44px; margin: 2px 0; padding: 8px 14px; border: 1px solid; border-radius: 6px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  select option { color: black; background: white; }
+  label:has(input) { position: relative; font-weight: bold; }
+  label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  label:has(:disabled), button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible, label:focus-within { outline: 3px solid #0a7cff; outline-offset: 2px; }
+</style>
+
+<label>曲を選ぶ<input type="file" id="song" accept="audio/*,video/*" disabled></label>
+<label>写真を選ぶ(何枚でも)<input type="file" id="photos" accept="image/*" multiple disabled></label>
+<p id="say" role="status">準備しています…</p>
+<canvas id="canvas" width="1280" height="720"></canvas>
+<p>
+  <button id="play" disabled>再生</button>
+  <select id="every" aria-label="切り替える間隔">
+    <option value="1">1拍ごと</option>
+    <option value="2" selected>2拍ごと</option>
+    <option value="4">4拍ごと</option>
+  </select>
+  <select id="tempo" aria-label="テンポ" disabled></select>
+  <a class="button" id="save" download="cuts.csv" hidden>切り替えの時刻を保存</a>
+</p>
+
+<script type="module" onerror="document.getElementById('say').textContent = '部品を読み込めませんでした。インターネットの接続を確かめて、開き直してください。'">
+import { load } from "https://cdn.jsdelivr.net/gh/hamaup/eardsp@8f38bc897b45537e22a6a2f394ab2ddb49ecfbb4/dist/index.js";
+
+const audio = await load();
+const $ = (id) => document.getElementById(id);
+const ctx = $("canvas").getContext("2d");
+const player = new AudioContext();
+let song = null, beats = [], cuts = [], photos = [], source = null, startedAt = 0, frame = 0, job = 0;
+
+async function runSong(file) {
+  const mine = ++job;
+  stop();
+  song = null;
+  $("play").disabled = $("tempo").disabled = $("save").hidden = true;
+  $("say").textContent = "拍を探しています…";
+  draw();
+  const sound = await file.arrayBuffer().then((data) => player.decodeAudioData(data)).catch(() => null);
+  if (mine !== job) return; // 待つ間に、別の曲が選ばれた
+  if (!sound) return $("say").textContent = "この音は開けませんでした。MP3やWAVなどを選んでください。";
+  await new Promise((done) => setTimeout(done, 50)); // 先に画面を書き換える
+
+  // 拍を見つける
+  const found = audio.detectBeats(sound);
+  if (!found.beats.length) return $("say").textContent = "拍が見つかりませんでした。ドラムなど、リズムのはっきりした曲で試してください。";
+  song = sound;
+  beats = found.beats;
+
+  // 半分や倍の速さと間違えることがあるので、選び直せるようにする
+  const tempos = [found.tempo, found.tempo / 2, found.tempo * 2, ...found.candidates.map((c) => c.tempo)].filter((t, i, all) => t >= 30 && t <= 300 && all.findIndex((u) => Math.abs(u / t - 1) < 0.04) === i);
+  $("tempo").replaceChildren(...tempos.map((t) => new Option(`${Math.round(t)} BPM`, t)));
+  $("play").disabled = $("tempo").disabled = false;
+  update();
+}
+
+async function runPhotos(files) {
+  const opened = (await Promise.all([...files].map((f) => createImageBitmap(f).catch(() => null)))).filter(Boolean);
+  if (!opened.length) return $("say").textContent = "写真を開けませんでした。JPEGかPNGの写真を選んでください。";
+  photos = opened;
+  update();
+}
+
+function update() {
+  // 何拍かごとに切り替える
+  cuts = beats.filter((_, i) => i % Number($("every").value) === 0);
+  if (!song) $("say").textContent = "次に曲を選んでください。";
+  else if (!photos.length) $("say").textContent = "次に写真を選んでください。";
+  else $("say").textContent = `${cuts.length}回切り替わります。テンポが合わないときは、BPMの数字を選び直してください。`;
+  if (song) {
+    URL.revokeObjectURL($("save").href);
+    $("save").href = URL.createObjectURL(new Blob(["seconds\n" + cuts.map((t) => t.toFixed(3)).join("\n")], { type: "text/csv" }));
+    $("save").hidden = false;
+  }
+  draw();
+}
+
+const now = () => source ? Math.max(0, player.currentTime - startedAt - (player.outputLatency || 0)) : 0;
+
+function draw() {
+  cancelAnimationFrame(frame); // 描く繰り返しは、いつも1つだけにする
+  const { width, height } = ctx.canvas, bar = 48, time = now();
+  ctx.fillStyle = "#161615";
+  ctx.fillRect(0, 0, width, height);
+  // 今の時刻までに何回切り替わったかで、写真を決める
+  const index = cuts.filter((t) => t <= time).length;
+  if (photos.length) {
+    const photo = photos[index % photos.length], scale = Math.max(width / photo.width, (height - bar) / photo.height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, width, height - bar);
+    ctx.clip();
+    ctx.drawImage(photo, (width - photo.width * scale) / 2, (height - bar - photo.height * scale) / 2, photo.width * scale, photo.height * scale);
+    ctx.restore();
+  }
+  // 下の帯: 縦の線が切り替えの時刻
+  if (song) {
+    for (const t of cuts) {
+      ctx.fillStyle = t <= time ? "#ff6d4f" : "white";
+      ctx.fillRect(t / song.duration * width, height - bar + 12, 4, bar - 24);
+    }
+    ctx.fillStyle = "#ff6d4f";
+    ctx.fillRect(time / song.duration * width, height - bar, 4, bar);
+  }
+  if (source) frame = requestAnimationFrame(draw);
+}
+
+function stop() {
+  if (source) source.onended = null, source.stop();
+  source = null;
+  $("play").textContent = "再生";
+}
+
+$("play").onclick = async () => {
+  if (source) return stop(), draw();
+  await player.resume();
+  source = new AudioBufferSourceNode(player, { buffer: song });
+  source.connect(player.destination);
+  source.onended = () => (stop(), draw());
+  source.start();
+  startedAt = player.currentTime;
+  $("play").textContent = "止める";
+  draw();
+};
+$("every").onchange = update;
+$("tempo").onchange = () => {
+  beats = audio.detectBeats(song, { tempo: Number($("tempo").value) }).beats;
+  update();
+};
+$("song").onchange = (e) => e.target.files[0] && runSong(e.target.files[0]);
+$("photos").onchange = (e) => e.target.files.length && runPhotos(e.target.files);
+// 準備ができたので、選べるようにする
+$("song").disabled = $("photos").disabled = false;
+$("say").textContent = "曲と写真を選んでください。";
+</script>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>音量をそろえる</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+  body { margin: 16px; }
+  [hidden] { display: none !important; }
+  canvas { display: block; max-width: 100%; }
+  button, select, label, .button { display: inline-block; box-sizing: border-box; min-height: 44px; margin: 2px 0; padding: 8px 14px; border: 1px solid; border-radius: 6px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  select option { color: black; background: white; }
+  label:has(input) { position: relative; font-weight: bold; }
+  label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  label:has(:disabled), button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible, label:focus-within { outline: 3px solid #0a7cff; outline-offset: 2px; }
+</style>
+<script src="../../demo.js"></script> <!-- demo -->
+<style>
+  .numbers { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 12px 0; }
+  .numbers b { display: block; font-size: 40px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+</style>
+
+<label>音や動画を選ぶ<input type="file" id="file" accept="audio/*,video/*" disabled></label>
+<select id="target" aria-label="目標の音量">
+  <option value="-14">-14 LUFS(動画サイトの目安)</option>
+  <option value="-16">-16 LUFS(ポッドキャストの目安)</option>
+  <option value="-23">-23 LUFS(ヨーロッパの放送)</option>
+</select>
+<p id="say" role="status">準備しています…</p>
+<div class="numbers">
+  <div>元の音量<b id="before">–</b></div>
+  <div>そろえた後<b id="after">–</b></div>
+</div>
+<button id="playBefore" disabled>元の音を聞く</button>
+<button id="playAfter" disabled>そろえた音を聞く</button>
+<a class="button" id="save" download="loudness.wav" hidden>WAVで保存</a>
+
+<script type="module" onerror="document.getElementById('say').textContent = '部品を読み込めませんでした。インターネットの接続を確かめて、開き直してください。'">
+import { load } from "../../../dist/index.js";
+
+const audio = await load();
+const $ = (id) => document.getElementById(id);
+const player = new AudioContext();
+let sound = null, loudness = null, gain = 1, source = null, job = 0;
+
+async function run(file) {
+  const mine = ++job;
+  stop();
+  sound = null;
+  $("before").textContent = $("after").textContent = "–";
+  $("playBefore").disabled = $("playAfter").disabled = $("save").hidden = true;
+  $("say").textContent = "音量を測っています…";
+  const opened = await file.arrayBuffer().then((data) => player.decodeAudioData(data)).catch(() => null);
+  if (mine !== job) return; // 待つ間に、別の音が選ばれた
+  if (!opened) return $("say").textContent = "この音は開けませんでした。MP3、WAV、MP4などを選んでください。";
+  await new Promise((done) => setTimeout(done, 50)); // 先に画面を書き換える
+
+  // 人の耳に聞こえる音量(LUFS)を測る
+  loudness = audio.measureLoudness(opened);
+  if (!Number.isFinite(loudness.integrated)) return $("say").textContent = "音が無いか、短すぎて測れません。0.4秒より長い音を選んでください。";
+  sound = opened;
+  $("playBefore").disabled = $("playAfter").disabled = false;
+  update();
+}
+
+function update() {
+  if (!sound) return;
+  stop();
+  // 目標との差だけ大きくする。音割れしないよう、一番高い所は-1 dBまで
+  const wanted = Number($("target").value) - loudness.integrated;
+  const change = Math.min(wanted, -1 - loudness.truePeak);
+  gain = 10 ** (change / 20);
+  $("before").textContent = `${loudness.integrated.toFixed(1)} LUFS`;
+  $("after").textContent = `${(loudness.integrated + change).toFixed(1)} LUFS`;
+  $("say").textContent = change < wanted - 0.05
+    ? "これ以上大きくすると音が割れるので、目標の手前で止めました。"
+    : `全体を${Math.abs(change).toFixed(1)} dB${change < 0 ? "小さく" : "大きく"}しました。`;
+  URL.revokeObjectURL($("save").href);
+  $("save").href = URL.createObjectURL(toWav(sound, gain));
+  $("save").hidden = false;
+}
+
+// 16ビットのWAVファイルを作る
+function toWav(sound, gain) {
+  const n = sound.numberOfChannels, bytes = sound.length * n * 2;
+  const view = new DataView(new ArrayBuffer(44 + bytes));
+  const text = (at, s) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); view.setUint32(4, 36 + bytes, true); text(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, n, true);
+  view.setUint32(24, sound.sampleRate, true); view.setUint32(28, sound.sampleRate * n * 2, true);
+  view.setUint16(32, n * 2, true); view.setUint16(34, 16, true); text(36, "data"); view.setUint32(40, bytes, true);
+  for (let c = 0; c < n; c++) {
+    const samples = sound.getChannelData(c);
+    for (let i = 0; i < samples.length; i++) view.setInt16(44 + 2 * (i * n + c), Math.max(-1, Math.min(1, samples[i] * gain)) * 32767, true);
+  }
+  return new Blob([view], { type: "audio/wav" });
+}
+
+function stop() {
+  if (source) source.onended = null, source.stop();
+  source = null;
+  $("playBefore").textContent = "元の音を聞く";
+  $("playAfter").textContent = "そろえた音を聞く";
+}
+
+async function play(button, volume) {
+  const same = source?.button === button;
+  stop();
+  if (same) return;
+  await player.resume();
+  source = new AudioBufferSourceNode(player, { buffer: sound });
+  source.button = button;
+  source.connect(new GainNode(player, { gain: volume })).connect(player.destination);
+  source.onended = stop;
+  source.start();
+  button.textContent = "止める";
+}
+
+$("playBefore").onclick = (e) => play(e.currentTarget, 1);
+$("playAfter").onclick = (e) => play(e.currentTarget, gain);
+$("target").onchange = update;
+$("file").onchange = (e) => e.target.files[0] && run(e.target.files[0]);
+// 準備ができたので、選べるようにする
+$("file").disabled = false;
+$("say").textContent = "音か動画を選んでください。";
+run(await (await fetch("../../assets/quiet.mp3")).blob()); // demo
+</script>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>See the pitch of a voice</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+  body { margin: 16px; }
+  [hidden] { display: none !important; }
+  canvas { display: block; max-width: 100%; }
+  button, select, label, .button { display: inline-block; box-sizing: border-box; min-height: 44px; margin: 2px 0; padding: 8px 14px; border: 1px solid; border-radius: 6px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  select option { color: black; background: white; }
+  label:has(input) { position: relative; font-weight: bold; }
+  label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  label:has(:disabled), button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible, label:focus-within { outline: 3px solid #0a7cff; outline-offset: 2px; }
+</style>
+
+<label>Choose a voice<input type="file" id="file" accept="audio/*,video/*" disabled></label>
+<button id="play" disabled>Play</button>
+<p id="say" role="status">Getting ready…</p>
+<canvas id="canvas" width="1280" height="640"></canvas>
+
+<script type="module" onerror="document.getElementById('say').textContent = 'The library could not be loaded. Check the internet connection and reload.'">
+import { load } from "https://cdn.jsdelivr.net/gh/hamaup/eardsp@8f38bc897b45537e22a6a2f394ab2ddb49ecfbb4/dist/index.js";
+
+const audio = await load();
+const $ = (id) => document.getElementById(id);
+const ctx = $("canvas").getContext("2d");
+const player = new AudioContext();
+const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const maxSeconds = 60; // the longest part to analyse
+let sound = null, notes = [], step = 0, source = null, startedAt = 0, frame = 0, job = 0;
+
+async function run(file) {
+  const mine = ++job;
+  stop();
+  sound = null;
+  notes = [];
+  $("play").disabled = true;
+  $("say").textContent = "Listening…";
+  draw();
+  const opened = await file.arrayBuffer().then((data) => player.decodeAudioData(data)).catch(() => null);
+  if (mine !== job) return; // another sound was chosen meanwhile
+  if (!opened) return $("say").textContent = "This sound could not be opened. Choose an MP3 or WAV.";
+  await new Promise((done) => setTimeout(done, 50)); // let the page update first
+
+  // Keep only the first part of a long sound
+  sound = new AudioBuffer({ length: Math.min(opened.length, maxSeconds * opened.sampleRate), numberOfChannels: opened.numberOfChannels, sampleRate: opened.sampleRate });
+  for (let c = 0; c < opened.numberOfChannels; c++) sound.copyToChannel(opened.getChannelData(c).subarray(0, sound.length), c);
+
+  // Pitch in Hz over time, as note numbers (69 is A, +1 is a semitone)
+  const pitch = audio.trackPitch(sound, { minFrequency: 65, maxFrequency: 1100 });
+  notes = Array.from(pitch.frequency, (hz) => 69 + 12 * Math.log2(hz / 440)); // NaN where no pitch is heard
+  step = pitch.secondsPerFrame;
+  $("play").disabled = false;
+  $("say").textContent = !notes.some(Number.isFinite) ? "No pitch was found. Try a voice without accompaniment."
+    : opened.length > sound.length ? `Showing the first ${maxSeconds} seconds.` : "The height of the line is the pitch.";
+  draw();
+}
+
+const now = () => source ? Math.max(0, player.currentTime - startedAt - (player.outputLatency || 0)) : 0;
+
+function draw() {
+  cancelAnimationFrame(frame); // never run two drawing loops
+  const { width, height } = ctx.canvas, size = 14 * width / ctx.canvas.clientWidth, left = size * 4;
+  ctx.fillStyle = "#161615";
+  ctx.fillRect(0, 0, width, height);
+  const heard = notes.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!heard.length) return;
+  // Leave out short jumps caused by breath and noise
+  const low = Math.floor(heard[Math.floor(heard.length * 0.03)]) - 2.5;
+  const high = Math.ceil(heard[Math.floor(heard.length * 0.97)]) + 2.5;
+  const y = (note) => height - (note - low) / (high - low) * height;
+  const x = (time) => left + time / sound.duration * (width - left);
+
+  // Lines for the note names
+  ctx.font = `${size}px sans-serif`;
+  ctx.textBaseline = "middle";
+  let last = Infinity;
+  for (let n = Math.ceil(low); n < high; n++) {
+    const name = names[n % 12];
+    if (name.endsWith("#")) continue;
+    ctx.fillStyle = "#4a4a46";
+    ctx.fillRect(left, y(n), width - left, 2);
+    ctx.fillStyle = "#d8d6cf";
+    if (last - y(n) < size * 1.2) continue; // skip names that would overlap
+    ctx.fillText(name + (Math.floor(n / 12) - 1), size / 2, y(n));
+    last = y(n);
+  }
+  // The pitch
+  ctx.strokeStyle = "#ff8a70";
+  ctx.lineWidth = size / 3;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.beginPath();
+  notes.forEach((n, i) => Number.isFinite(n) && (Math.abs(n - notes[i - 1]) < 1 ? ctx.lineTo(x(i * step), y(n)) : ctx.moveTo(x(i * step), y(n))));
+  ctx.stroke();
+  if (!source) return;
+  ctx.fillStyle = "white";
+  ctx.fillRect(x(now()), 0, 4, height);
+  frame = requestAnimationFrame(draw);
+}
+
+function stop() {
+  if (source) source.onended = null, source.stop();
+  source = null;
+  $("play").textContent = "Play";
+}
+
+$("play").onclick = async () => {
+  if (source) return stop(), draw();
+  await player.resume();
+  source = new AudioBufferSourceNode(player, { buffer: sound });
+  source.connect(player.destination);
+  source.onended = () => (stop(), draw());
+  source.start();
+  startedAt = player.currentTime;
+  $("play").textContent = "Stop";
+  draw();
+};
+$("file").onchange = (e) => e.target.files[0] && run(e.target.files[0]);
+// Everything is loaded: let the user choose
+$("file").disabled = false;
+$("say").textContent = "Choose one voice or one instrument.";
+</script>
+</html>

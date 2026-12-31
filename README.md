@@ -2,11 +2,22 @@
 
 Finds the tempo, beats, note starts, loudness, pitch, silence and spectral features of a sound, in the browser or Node. One 23 KB file (gzip), no dependencies. The sound never leaves the device.
 
+**[Try it in your browser](https://hamaup.github.io/eardsp/examples/en.html)**: switch photos on the beat, match the loudness of a video, see the pitch of a voice. Each example comes with a complete page to copy. There is also a [tempo and beat demo](https://hamaup.github.io/eardsp/demo/) (in Japanese).
+
 ```sh
 npm install github:hamaup/eardsp
 ```
 
-Without a bundler, copy `dist/index.js` and import it; keep `LICENSE` and `THIRD_PARTY_LICENSES` with it. This is an early preview: the API may still change.
+Without npm or a bundler, import from a CDN. This works even in an HTML file opened by double-clicking:
+
+```html
+<script type="module">
+import { load } from "https://cdn.jsdelivr.net/gh/hamaup/eardsp@8f38bc897b45537e22a6a2f394ab2ddb49ecfbb4/dist/index.js";
+const audio = await load();
+</script>
+```
+
+Or copy `dist/index.js` and import it; keep `LICENSE` and `THIRD_PARTY_LICENSES` with it. This is an early preview: the API may still change.
 
 ## Use
 

@@ -2,11 +2,22 @@
 
 音や曲から、テンポ、拍の位置、音の鳴り始め、聞こえる音量、声の高さ、無音の部分などを調べる部品です。ブラウザとNodeで動きます。圧縮後23KBのファイル1つで、ほかの部品は要りません。音は端末の外に出ません。
 
+**[ブラウザーですぐ試す](https://hamaup.github.io/eardsp/examples/)**: 曲の拍で写真を切り替える、動画の音量をそろえる、声の高さを線で見る。どれも、コピーしてそのまま使えるコード付きです。[テンポと拍の見本](https://hamaup.github.io/eardsp/demo/)もあります。
+
 ```sh
 npm install github:hamaup/eardsp
 ```
 
-まとめる道具を使わないときは、`dist/index.js` を写して直接読み込みます(`LICENSE` と `THIRD_PARTY_LICENSES` も一緒に置いてください)。まだ試作版なので、使い方は変わることがあります。
+何も入れずに使うときは、配信サイトから直接読み込めます。ダブルクリックで開いたHTMLファイルでも動きます。
+
+```html
+<script type="module">
+import { load } from "https://cdn.jsdelivr.net/gh/hamaup/eardsp@8f38bc897b45537e22a6a2f394ab2ddb49ecfbb4/dist/index.js";
+const audio = await load();
+</script>
+```
+
+`dist/index.js` を写して使うこともできます(`LICENSE` と `THIRD_PARTY_LICENSES` も一緒に置いてください)。まだ試作版なので、使い方は変わることがあります。
 
 ## 使い方
 
