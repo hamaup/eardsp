@@ -4,6 +4,8 @@ Finds the tempo, beats, note starts, loudness, pitch, silence and spectral featu
 
 **[Try it in your browser](https://hamaup.github.io/eardsp/examples/en.html)**: switch photos on the beat, match the loudness of a video, see the pitch of a voice. Each example comes with a complete page to copy. There is also a [tempo and beat demo](https://hamaup.github.io/eardsp/demo/) (in Japanese).
 
+**[Free tool: BPM finder](https://converter.damaha-labo.site/en/time/bpm-finder/)**: if you only want the tempo of a song, use this page. It runs on EarDSP.
+
 ```sh
 npm install eardsp
 ```

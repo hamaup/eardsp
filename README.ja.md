@@ -4,6 +4,8 @@
 
 **[ブラウザーですぐ試す](https://hamaup.github.io/eardsp/examples/)**: 曲の拍で写真を切り替える、動画の音量をそろえる、声の高さを線で見る。どれも、コピーしてそのまま使えるコード付きです。[テンポと拍の見本](https://hamaup.github.io/eardsp/demo/)もあります。
 
+**[BPM測定の無料ツール](https://converter.damaha-labo.site/ja/time/bpm-finder/)**: 曲のテンポを調べたいだけのときは、こちらをそのまま使えます。EarDSPで動いています。
+
 ```sh
 npm install eardsp
 ```
