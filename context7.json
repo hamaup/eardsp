@@ -1,0 +1,28 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "EarDSP",
+  "description": "Sound analysis for the browser and Node, with no dependencies. Finds tempo and beats, note starts, loudness in LUFS, pitch, silence, and spectral features such as MFCC and chroma.",
+  "excludeFiles": [
+    "README.ja.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md",
+    "benchmark.ja.md",
+    "comparison.ja.md",
+    "COMPARISON.ja.md",
+    "index.html"
+  ],
+  "rules": [
+    "Call load() once and reuse what it returns. Pass an AudioBuffer, or one channel as a Float32Array with { sampleRate }.",
+    "detectBeats can return half or double the real tempo. Offer the values in candidates to the user.",
+    "Pass stereo to measureLoudness as an AudioBuffer so that the channels stay apart."
+  ],
+  "excludeFolders": [
+    "bench",
+    "bpm",
+    "demo",
+    "examples",
+    "src",
+    "test"
+  ]
+}
